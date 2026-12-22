@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A última noite do ano</title>
+<meta name="claude:search" content="Uma carta de amor interativa de Ano Novo. A pessoa avança um relógio até a meia-noite fazendo pequenos gestos de carinho, e cada gesto revela um trecho da carta sob um céu noturno com luzes douradas.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ceu:#141a3a;--vinho:#3b1830;--luz:#f3c77a;--papel:#f6ead9;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:var(--ceu)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--ceu),var(--vinho)) fixed;color:var(--papel);font:1.25rem/1.6 "Cormorant Garamond",Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:36rem;margin:auto;padding:2rem 1.3rem 4rem;text-align:center}
+#hora{font-size:4.5rem;color:var(--luz);line-height:1;font-variant-numeric:tabular-nums}
+h1{font-weight:400;font-style:italic;font-size:2rem;margin:1rem 0}
+#texto{text-align:left}
+button{font:inherit;color:var(--ceu);background:var(--luz);border:0;border-radius:3rem;padding:.7rem 1.8rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--papel);outline-offset:4px}
+input{width:100%;accent-color:var(--luz)}
+#barra{height:3px;background:var(--luz);width:0;margin:1rem auto;transition:width .1s linear}
+#palco{position:static;display:block;width:100%;max-width:340px;height:auto;margin:0 auto 1rem;pointer-events:auto;touch-action:none}
+.pular{background:none;color:var(--papel);font-size:.95rem;text-decoration:underline}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+<div id="hora">23:48</div>
+<h1 id="titulo"></h1>
+<div id="gesto"></div>
+<div id="texto" aria-live="polite"></div>
+</main>
+<script>
+const C=[
+["Antes que o ano acabe","toque","Abrir a carta",`Meu amor, feliz ano novo!
+Último dia do ano. E, enquanto penso em tudo o que vivemos até aqui, percebo que uma das coisas mais bonitas que me aconteceram foi ter encontrado alguém com quem posso dividir não apenas os dias bons, as conquistas e as alegrias, mas também aqueles momentos em que nem eu mesmo sei muito bem como lidar comigo.
+Não quero terminar este ano falando apenas sobre o que conquistamos, sobre os momentos em que estivemos ou sobre todas as coisas que conseguimos construir juntos. Quero falar sobre você. Sobre o homem que esteve ao meu lado durante mais um ano inteiro, inclusive nas ocasiões em que estar comigo exigiu um pouco mais de paciência, compreensão e cuidado.`],
+["Fique perto, sem dizer nada","quieto","Não toque em nada. Só fique.",`Lestat, eu sei que nem sempre sou fácil de compreender. Existem momentos em que me recolho, em que tenho dificuldade de organizar meus próprios pensamentos e em que até encontrar palavras para explicar o que sinto parece uma tarefa impossível. E, ainda assim, você encontra maneiras de chegar até mim. Às vezes, com uma conversa, outras vezes com um carinho, uma brincadeira ou simplesmente permanecendo por perto, sem exigir que eu explique absolutamente nada.
+Você tem uma paciência que, sinceramente, não sei de onde tira. E não digo isso como quem considera sua paciência uma obrigação ou como se não percebesse o esforço que existe por trás dela. Eu percebo. Percebo cada cuidado que você tem comigo, inclusive aqueles que provavelmente passam despercebidos porque você os faz com tanta naturalidade que parecem pequenos. Mas não são. Nunca foram. Eu tenho vontade de chorar toda vez que escrevo para você, sabe?`],
+["Segure a minha mão","segurar","Segurar",`Quero que saiba que nunca me senti menos amado por não estar bem. Você nunca fez com que eu precisasse esconder minhas fragilidades para continuar merecendo seu carinho. Nunca me fez acreditar que precisava estar sempre sorrindo, ser compreensivo, ter todas as respostas ou conseguir resolver tudo sozinho. E talvez você não tenha dimensão do quanto isso significa para mim. Existe uma diferença enorme entre ter alguém que gosta de compartilhar sua felicidade e ter alguém que também sabe permanecer quando ela parece distante. Você foi as duas coisas.
+Eu estou tão acostumada a ter que fazer tudo sozinha, tudo na loucura, assumindo responsabilidade e enfrentando os problemas sozinha que quando encontro a paz que você me proporciona, eu desabo.`],
+["Deixe as defesas caírem","deslizar","Arraste até o fim",`Eu poderia passar horas falando sobre o quanto admiro você, mas existe algo que particularmente me encanta: a maneira como você é capaz de ser tão firme diante do mundo e, ao mesmo tempo, tão delicado comigo. Conheço o seu jeito, sei que não costuma distribuir sua paciência por aí e que, dependendo da pessoa, sua tolerância tem limites bastante específicos. Entretanto, também conheço o homem que fica manhoso, que amolece, que se deixa mimar, que procura meu carinho e que, de alguma maneira, parece esquecer um pouco dessa postura tão séria quando estamos juntos.
+Gosto de conhecer esse seu lado. Gosto de saber que, por trás de todas as suas defesas, existe alguém que também deseja colo, atenção e demonstrações de amor. E espero que você nunca sinta que precisa esconder essa parte de si comigo. Não quero conhecer somente o homem que enfrenta o mundo. Quero conhecer também aquele que chega em casa, descansa a cabeça, reclama de alguma coisa sem importância e simplesmente quer ficar perto de mim. Quero cuidar de você nas mesmas pequenas proporções em que você cuida de mim, mesmo que eu nunca consiga reproduzir exatamente a maneira como faz.`],
+["Uma vela pela minha oração","segurar","Proteger a chama",`Também penso muito sobre nossas diferenças. Principalmente sobre a maneira como enxergamos a fé. Você sabe o quanto Deus faz parte da minha vida, o quanto minha relação com Ele influencia a maneira como compreendo o mundo e encontro forças para continuar. Sei que não compartilhamos dessa crença, e nunca precisei que você acreditasse nas mesmas coisas que eu para reconhecer o tamanho do seu respeito.
+Mas existe algo que gostaria de lhe dizer: quando você respeita minha fé, quando não diminui aquilo em que acredito e permite que eu viva minha espiritualidade ao seu lado, você também está cuidando de uma parte muito importante de quem sou. Talvez você não enxergue significado nas mesmas coisas que eu, mas nunca tentou tirar de mim aquilo que me oferece conforto. E considero isso uma das demonstrações mais bonitas de respeito que alguém poderia me oferecer.
+Muitas vezes, nas minhas orações, peço que Deus cuide de você. Peço que Ele te acompanhe, te proteja e te conceda coisas boas, mesmo sabendo que talvez você não compreenda completamente o motivo pelo qual faço esses pedidos. Não espero que você compartilhe deles. Só quero que saiba que existe um lugar muito especial para você nas minhas conversas com Deus. E, se existe algo que desejo levar comigo para todos os anos que ainda teremos, é essa vontade de pedir que a vida seja generosa com você.`],
+["Descanse aqui","quieto","Solte o peso. Apenas descanse.",`Porque você merece, Lestat. Merece receber o mesmo cuidado que oferece, encontrar tranquilidade nos dias difíceis e ter motivos para se orgulhar de si mesmo. Merece não precisar carregar tudo sozinho, não precisar resolver tudo, não precisar ser forte o tempo inteiro. Espero conseguir ser para você um lugar onde também seja possível descansar.`],
+["Nossa casa, nossa família","toque","Acender a luz de casa",`Este ano me deu mais uma oportunidade de compreender o que significa construir uma vida com alguém. Não é somente sobre dividir um sobrenome, responsabilidades ou planos. É sobre reconhecer a presença de alguém nas coisas mais banais e perceber que, de alguma maneira, até elas se tornam importantes. É sobre saber que existe uma pessoa esperando por você, que existem pequenas tradições que só fazem sentido porque pertencem aos dois e que, mesmo depois de tantos dias compartilhados, ainda existe vontade de descobrir mais um pouquinho um do outro.
+É sobre nossa família, nossos filhos, nossas experiências e todas as histórias que ainda estamos escrevendo. É olhar para a vida que construímos e perceber que não quero apenas chegar aos próximos capítulos. Quero viver cada um deles com você.
+E, se me perguntassem o que desejo para o próximo ano, acho que minha resposta seria bastante simples: desejo continuar tendo você.`],
+["O que desejo para nós","toque","Fazer um pedido",`Quero continuar acompanhando seu crescimento, testemunhando suas conquistas, conhecendo suas novas versões e estando presente nas pequenas coisas que talvez ninguém mais considere importantes. Quero continuar comemorando suas vitórias como se fossem minhas, aprendendo a lidar melhor com nossas diferenças, encontrando novas maneiras de demonstrar meu amor e descobrindo que ainda existem infinitas formas de escolher a mesma pessoa. Mesmo que a gente se magoe ou se decepcione, que nosso amor seja mais forte do que isso.
+Quero que você também tenha um ano bonito. Que não se esqueça de cuidar de si, que não seja tão exigente consigo mesmo e que consiga reconhecer o quanto é extraordinário, inclusive nos dias em que não se sentir assim. Espero que nunca confunda sua capacidade de suportar dificuldades com a obrigação de suportá-las sozinho. Você também merece ser cuidado, ouvido, compreendido e amado sem precisar fazer absolutamente nada para conquistar isso.
+E eu quero ser uma dessas pessoas na sua vida. Quero que você tenha em mim a mesma segurança que tantas vezes encontrei em você.`],
+["Os anos que vêm","deslizar","Atravesse o tempo comigo",`Não sei exatamente quantos anos ainda teremos pela frente, quantas mudanças nos aguardam ou quantas versões de nós mesmos ainda vamos conhecer. Não sei quais serão nossas próximas dificuldades, quais planos precisaremos reorganizar ou quais sonhos ainda nem imaginamos. Mas sei que, quando penso em tudo isso, não consigo imaginar um futuro do qual você não faça parte.
+Não preciso que todos os dias sejam extraordinários para querer vivê-los com você.
+Não preciso de uma ocasião especial, de uma surpresa elaborada ou de qualquer grande acontecimento. Às vezes, tudo o que quero é terminar mais um dia sabendo que tenho você, que posso procurar sua companhia e que, entre tantas possibilidades que a vida poderia ter nos apresentado, continuamos construindo a nossa.`],
+["Obrigada","segurar","Me abraçar",`Obrigada por não desistir de me compreender quando nem eu mesmo consigo fazê-lo. Por sua paciência, por seu cuidado extra, por cada demonstração de carinho e por todas as vezes em que você me acolheu sem transformar minhas fragilidades em algo pelo qual eu precisasse me desculpar. E obrigada, principalmente, por me permitir conhecer esse seu lado que tanto amo.
+Eu amo todas essas versões. Amo o homem que você é quando o mundo está olhando e, principalmente, aquele que conheço quando estamos apenas nós dois.
+Então, meu amor, que venha mais um ano. Que Deus cuide de você, que a vida seja gentil conosco e que nunca nos faltem motivos para continuar construindo essa família e essa história que são tão nossas.
+E, quando chegar o próximo 31 de dezembro, espero poder olhar novamente para você e perceber que, entre tantas coisas que mudaram ao longo de mais um ano, uma continua exatamente onde deveria estar: meu amor por você.`],
+["Meia-noite","toque","Beijar à meia-noite",`Feliz ano novo, meu marido.
+Eu escolheria você em todos os anos que ainda me fossem concedidos. Nos dias fáceis, nos difíceis, nas versões que já conheço e naquelas que ainda vou descobrir. Não porque sei exatamente o que nos espera, mas porque, independentemente do que seja, é com você que quero descobrir.
+Eu amo você, Lestat. Muito mais do que consigo colocar em palavras.
+Com amor,
+Thea.`]];
+const $=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+let i=0,loop,luzes=[],fogos=[];
+const G="#f3c77a",P="#f6ead9",R="#ff9fb2",D=Math.hypot;
+let q;
+const dot=(a,b,r,c)=>{q.fillStyle=q.shadowColor=c;q.shadowBlur=14;q.beginPath();q.arc(a,b,r,0,7);q.fill();q.shadowBlur=0};
+const txt=(s,a,b,n=30,c=P)=>{q.font=n+"px Georgia";q.textAlign="center";q.textBaseline="middle";q.fillStyle=c;q.fillText(s,a,b)};
+const line=(a,b,c,d,k=G,w=2)=>{q.strokeStyle=k;q.lineWidth=w;q.beginPath();q.moveTo(a,b);q.lineTo(c,d);q.stroke()};
+const rnd=()=>40+Math.random()*260;
+const S=[
+// carta: quebrar o selo
+()=>{let n=0;return{h:"Toque três vezes no selo para abrir",d(){q.fillStyle=P;if(n>2)q.fillRect(70,60,200,190);q.fillStyle="#d9c3a3";q.fillRect(40,130,260,160);line(40,130,170,220,"#8a6a4a");line(300,130,170,220,"#8a6a4a");if(n<3){dot(170,215,32-n*5,"#9b2038");txt("T",170,215,26)}else txt("♥",170,100,44,"#9b2038")},p(a,b){if(D(a-170,b-215)<45)n++},ok:()=>n>2}},
+// silêncio: vagalumes chegam
+()=>{let v=0,f=[...Array(25)].map(()=>[rnd(),rnd(),Math.random()*6]);return{h:"Não toque. Fique quieto e eles chegam perto",d(t){v=Math.min(1,v+.0025);f.forEach(([a,b,s])=>dot(a+(170+55*Math.cos(s+t/1500)-a)*v,b+(170+55*Math.sin(s+t/1500)-b)*v,3,G));if(v>.6)txt("♥",170,170,50*v,R)},p(a,b){v=0;f.forEach(o=>{o[0]=rnd();o[1]=rnd()})},ok:()=>v>=1}},
+// mãos: levar uma luz até a outra
+()=>{let a=60,b=280,h=0,on=0;return{h:"Leve a sua luz até a minha e não solte",d(){const perto=D(a-250,b-90)<45;h=on&&perto?h+1:0;line(a,b,250,90,"#f3c77a55",1+h/10);dot(250,90,20+h/6,R);dot(a,b,20+h/6,G)},p(x,y){on=D(x-a,y-b)<50},m(x,y){if(on){a=x;b=y}},u(){on=0},ok:()=>h>80}},
+// defesas: derrubar a muralha
+()=>{let t=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++)t.push({x:45+c*51,y:45+r*51,v:0,c:0});return{h:"Derrube as defesas: passe o dedo nas pedras",d(){txt("♥",170,170,130,R);t.forEach(s=>{if(s.c){s.v+=.6;s.y+=s.v}q.fillStyle="#6b6f8f";q.fillRect(s.x,s.y,48,48)})},p(x,y){this.q=1;this.m(x,y)},m(x,y){if(this.q)t.forEach(s=>{if(!s.c&&x>s.x&&x<s.x+48&&y>s.y&&y<s.y+48)s.c=1})},u(){this.q=0},ok:()=>t.every(s=>s.y>340)}},
+// vela: afastar o vento
+()=>{let f=100,w=[],n=0,prog=0;return{h:"Toque nos ventos antes que cheguem à chama",d(t){if(++n%50==1){const l=n%100<50;w.push({x:l?0:340,y:110+Math.random()*60,v:l?1.3:-1.3})}w=w.filter(o=>{o.x+=o.v;txt("≋",o.x,o.y,38,"#9fc4ff");if(Math.abs(o.x-170)<15){f=Math.max(30,f-25);return 0}return 1});f=Math.min(100,f+.1);prog++;q.fillStyle=P;q.fillRect(150,180,40,120);dot(170,150+Math.sin(t/90)*3,f/5,G);q.fillStyle=G;q.fillRect(70,320,Math.min(200,prog/4),4)},p(x,y){w=w.filter(o=>D(x-o.x,y-o.y)>45)},ok:()=>prog>800&&f>40}},
+// descanso: respirar juntos
+()=>{let r=40,on=0,n=0,cheio=0;return{h:"Segure para inspirar, solte para expirar. Três vezes",d(){r+=on?.8:-.8;r=Math.max(40,Math.min(150,r));if(r>=150)cheio=1;if(cheio&&r<=40){n++;cheio=0}dot(170,170,r,"#8d7bd066");txt(on?(cheio?"solte":"inspire"):"expire",170,170,28);txt(n+" de 3",170,320,20)},p(){on=1},u(){on=0},ok:()=>n>2}},
+// casa: acender janelas
+()=>{const j=[[95,170],[215,170],[95,240],[215,240],[155,105]],a=[0,0,0,0,0];return{h:"Acenda cada janela da nossa casa",d(){q.fillStyle="#2a2450";q.fillRect(70,150,200,160);q.beginPath();q.moveTo(50,155);q.lineTo(170,60);q.lineTo(290,155);q.fill();j.forEach(([x,y],k)=>{q.fillStyle=a[k]?G:"#555a80";q.fillRect(x,y,30,36)});if(a.every(v=>v))txt("nossa família ♥",170,30,26,G)},p(x,y){j.forEach(([u,v],k)=>{if(D(x-u-15,y-v-18)<32)a[k]=1})},ok:()=>a.every(v=>v)}},
+// pedidos: estrelas cadentes
+()=>{let n=0,x=0,y=60;return{h:"Pegue três estrelas cadentes e faça um pedido",d(){x+=2.4;y+=.8;if(x>360){x=0;y=40+Math.random()*150}line(x-50,y-17,x,y,"#f6ead977");txt("★",x,y,36,G);["ter você","crescer juntos","escolher você"].slice(0,n).forEach((s,k)=>txt(s,170,250+k*32,24))},p(a,b){if(D(a-x,b-y)<50){n++;x=0;y=40+Math.random()*150}},ok:()=>n>2}},
+// anos: ligar a constelação
+()=>{const s=[[40,280],[90,190],[150,240],[190,130],[260,170],[300,60]];let n=0;return{h:"Ligue as estrelas, ano após ano",d(){s.forEach(([a,b],k)=>{if(k&&k<n)line(...s[k-1],a,b);dot(a,b,k==n?11:6,k<n?G:P);txt(k<5?2026+k:"sempre",a,b+24,17)})},p(a,b){this.m(a,b)},m(a,b){if(s[n]&&D(a-s[n][0],b-s[n][1])<30)n++},ok:()=>n>5}},
+// abraço: desenhar um coração
+()=>{const h=[...Array(24)].map((_,k)=>{const t=k/24*6.283;return[170+9*16*Math.sin(t)**3,160-9*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)),0]});let on=0;return{h:"Desenhe um coração em volta de nós",d(){txt("T  e  L",170,150,40);h.forEach(o=>dot(o[0],o[1],o[2]?7:3,o[2]?R:P))},p(a,b){on=1;this.m(a,b)},m(a,b){if(on)h.forEach(o=>{if(D(a-o[0],b-o[1])<26)o[2]=1})},u(){on=0},ok:()=>h.every(o=>o[2])}},
+// meia-noite: soltar fogos
+()=>{let n=0,f=[];return{h:"Solte sete fogos no céu",d(){f=f.filter(o=>o.v-->0);f.forEach(o=>{o.x+=o.a;o.y+=o.b;o.b+=.03;dot(o.x,o.y,2,o.c)});txt(Math.max(0,7-n),170,320,24)},p(x,y){n++;for(let k=0;k<30;k++){const t=k/4.77;f.push({x,y,a:2*Math.cos(t),b:2*Math.sin(t),v:70,c:[G,R,P][n%3]})}},ok:()=>n>6}}];
+function capitulo(){
+ $("titulo").textContent=C[i][0];$("texto").replaceChildren();
+ const s=S[i](),cv=el("canvas"),g=$("gesto");cv.id="palco";cv.width=cv.height=340;cv.setAttribute("aria-label",s.h);
+ const pular=el("button","Pular esta cena");pular.className="pular";pular.onclick=revelar;
+ g.replaceChildren(el("p",s.h),cv,pular);
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*340/r.width,(e.clientY-r.top)*340/r.height]};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);s.p&&s.p(...pos(e))};
+ cv.onpointermove=e=>s.m&&s.m(...pos(e));
+ cv.onpointerup=cv.onpointercancel=()=>s.u&&s.u();
+ (function f(t){q=cv.getContext("2d");q.clearRect(0,0,340,340);s.d(t||0);if(s.ok())loop=setTimeout(revelar,1200);else loop=requestAnimationFrame(f)})();
+}
+function revelar(){
+ cancelAnimationFrame(loop);clearTimeout(loop);
+ $("gesto").replaceChildren();
+ $("texto").replaceChildren(...C[i][3].split("\n").map(t=>el("p",t)));
+ luzes.push({x:Math.random(),y:Math.random()});
+ $("hora").textContent=i===10?"00:00":"23:"+(49+i);
+ const fim=i===10,b=el("button",fim?"Viver esta noite de novo":"Próximo minuto");
+ b.onclick=()=>{i=fim?0:i+1;if(fim){luzes=[];fogos=[];$("hora").textContent="23:48"}capitulo();scrollTo(0,0)};
+ $("texto").append(b);
+ if(fim)festa();
+}
+const c=$("c"),x=c.getContext("2d");
+function festa(){for(let k=0;k<9;k++){const cx=Math.random(),cy=Math.random()*.5;for(let n=0;n<40;n++){const a=n/40*6.283;fogos.push({x:cx*innerWidth,y:cy*innerHeight,vx:Math.cos(a)*2.5,vy:Math.sin(a)*2.5,v:100+k*25,d:k*25,c:["#f3c77a","#ff9fb2","#f6ead9"][k%3]})}}}
+(function anima(t){
+ if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+ x.clearRect(0,0,c.width,c.height);
+ luzes.forEach((l,k)=>{x.globalAlpha=.55+.3*Math.sin((t||0)/700+k);x.fillStyle="#f3c77a";x.shadowColor="#f3c77a";x.shadowBlur=18;x.beginPath();x.arc(l.x*c.width,k%2?c.height-20-l.y*60:12+l.y*60,4,0,7);x.fill()});
+ fogos=fogos.filter(f=>f.v>0);
+ fogos.forEach(f=>{if(f.d-->0)return;f.x+=f.vx;f.y+=f.vy;f.vy+=.02;f.vx*=.99;f.v--;x.globalAlpha=Math.min(1,f.v/60);x.fillStyle=x.shadowColor=f.c;x.fillRect(f.x,f.y,3,3)});
+ x.globalAlpha=1;requestAnimationFrame(anima)
+})();
+capitulo();
+</script>
+</body>
+</html>
